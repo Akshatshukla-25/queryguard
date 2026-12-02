@@ -1,0 +1,91 @@
+{
+  "name": "queryguard",
+  "version": "0.1.0",
+  "description": "Local-first, CI-friendly database and Redis performance regression detector for Node.js applications",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "queryguard": "./dist/cli/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./vitest": {
+      "types": "./dist/capture/vitest.d.ts",
+      "import": "./dist/capture/vitest.js",
+      "default": "./dist/capture/vitest.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "commander": "^15.1.0"
+  },
+  "optionalDependencies": {
+    "@google/genai": "^3.12.0"
+  },
+  "peerDependencies": {
+    "@prisma/client": ">=6.0.0",
+    "ioredis": ">=5.0.0",
+    "pg": ">=8.0.0",
+    "redis": ">=4.0.0",
+    "vitest": ">=2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@prisma/client": {
+      "optional": true
+    },
+    "ioredis": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    },
+    "redis": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/pg": "^8.23.1",
+    "ioredis": "^6.2.0",
+    "pg": "^8.23.1",
+    "redis": "^6.4.0",
+    "tsup": "^9.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "keywords": [
+    "prisma",
+    "postgresql",
+    "redis",
+    "n+1",
+    "performance",
+    "regression-testing",
+    "database",
+    "vitest",
+    "ci"
+  ]
+}

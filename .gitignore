@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+.queryguard/.tmp/
+.queryguard/latest-report.json
+.queryguard/report.html
+examples/express-prisma-app/dist/
+examples/express-prisma-app/generated/
+examples/express-prisma-app/.queryguard/.tmp/
+examples/express-prisma-app/.queryguard/latest-report.json
+examples/express-prisma-app/.queryguard/report.html
+*.tsbuildinfo
+.DS_Store
