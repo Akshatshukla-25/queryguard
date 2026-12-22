@@ -1,0 +1,46 @@
+name: 'QueryGuard Check'
+description: 'Run QueryGuard regression tests against the committed baseline and upload optional HTML/JSON report artifacts.'
+inputs:
+  config:
+    description: 'Path to queryguard.config.json'
+    required: false
+    default: 'queryguard.config.json'
+  command:
+    description: 'Optional override for testCommand'
+    required: false
+    default: ''
+  html:
+    description: 'Generate standalone HTML report artifact'
+    required: false
+    default: 'true'
+  working-directory:
+    description: 'Working directory where queryguard is installed'
+    required: false
+    default: '.'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run QueryGuard Regression Check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        ARGS="--config ${{ inputs.config }}"
+        if [ "${{ inputs.html }}" = "true" ]; then
+          ARGS="$ARGS --html"
+        fi
+        if [ -n "${{ inputs.command }}" ]; then
+          npx queryguard test $ARGS --command "${{ inputs.command }}"
+        else
+          npx queryguard test $ARGS
+        fi
+
+    - name: Upload QueryGuard Report Artifacts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: queryguard-report
+        path: |
+          ${{ inputs.working-directory }}/.queryguard/latest-report.json
+          ${{ inputs.working-directory }}/.queryguard/report.html
+        if-no-files-found: ignore
