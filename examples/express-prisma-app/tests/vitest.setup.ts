@@ -1,3 +1,3 @@
-import { setupQueryGuardVitest } from '@akshatshukla/queryguard/vitest';
+import { setupQueryGuardVitest } from '@akshat21shukla/queryguard/vitest';
 
 setupQueryGuardVitest();

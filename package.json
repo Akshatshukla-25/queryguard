@@ -1,5 +1,5 @@
 {
-  "name": "@akshatshukla/queryguard",
+  "name": "@akshat21shukla/queryguard",
   "version": "0.1.0",
   "description": "Local-first, CI-friendly database and Redis performance regression detector for Node.js applications",
   "license": "MIT",

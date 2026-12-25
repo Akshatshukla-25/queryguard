@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { analyzeScalingBehavior, QueryGuard } from '@akshatshukla/queryguard';
+import { analyzeScalingBehavior, QueryGuard } from '@akshat21shukla/queryguard';
 import { createApp, fetchUsersWithPosts } from '../src/app.js';
 import { createAppClients, type AppClients } from '../src/db.js';
 

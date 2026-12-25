@@ -35,7 +35,7 @@ program
         : `Config already exists at ${res.configPath} (pass --force to overwrite)`
     );
     console.log('\nNext steps:');
-    console.log('  1. Add setupQueryGuardVitest() from "@akshatshukla/queryguard/vitest" to your Vitest setup file.');
+    console.log('  1. Add setupQueryGuardVitest() from "@akshat21shukla/queryguard/vitest" to your Vitest setup file.');
     console.log('  2. Instrument your Prisma client (instrumentPrisma), pg.Pool (instrumentPgPool), or Redis client (instrumentRedis).');
     console.log('  3. Run "npx queryguard baseline" on a passing test suite.');
     console.log('  4. Run "npx queryguard test" to detect query-count regressions.');

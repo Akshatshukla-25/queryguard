@@ -9,7 +9,7 @@ Prisma 7/8 executes queries through JavaScript driver adapters rather than a Rus
 ```ts
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
-import { createPrismaExtension, instrumentPgPool } from '@akshatshukla/queryguard';
+import { createPrismaExtension, instrumentPgPool } from '@akshat21shukla/queryguard';
 import { PrismaClient } from '../generated/prisma/client.js';
 
 const pool = instrumentPgPool(new Pool({ connectionString: process.env.DATABASE_URL }));
@@ -25,7 +25,7 @@ const prisma = new PrismaClient({ adapter }).$extends(createPrismaExtension());
 
 ```ts
 import { PrismaClient } from '@prisma/client';
-import { instrumentPrisma } from '@akshatshukla/queryguard';
+import { instrumentPrisma } from '@akshat21shukla/queryguard';
 
 const prisma = instrumentPrisma(
   new PrismaClient({

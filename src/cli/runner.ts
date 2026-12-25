@@ -80,7 +80,7 @@ export function ensureBaselineWritableWarning(capture: CaptureRunData): string |
   if (Object.keys(capture.tests).length === 0) {
     return [
       'No queries were captured during test execution.',
-      'Ensure your test setup calls setupQueryGuardVitest() from "@akshatshukla/queryguard/vitest" and instruments Prisma, pg.Pool, or Redis.',
+      'Ensure your test setup calls setupQueryGuardVitest() from "@akshat21shukla/queryguard/vitest" and instruments Prisma, pg.Pool, or Redis.',
     ].join(' ');
   }
   return null;
