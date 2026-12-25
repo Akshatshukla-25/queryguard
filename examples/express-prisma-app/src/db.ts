@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Redis as IORedis } from 'ioredis';
 import { Pool } from 'pg';
-import { createPrismaExtension, instrumentPgPool, instrumentRedis } from 'queryguard';
+import { createPrismaExtension, instrumentPgPool, instrumentRedis } from '@akshatshukla/queryguard';
 import { PrismaClient } from '../generated/prisma/client.js';
 
 export const DATABASE_URL =

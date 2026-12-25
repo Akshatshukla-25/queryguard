@@ -13,7 +13,7 @@ No hosted dashboard, account, monitoring server, or AI API key is required.
 ### 1. Install
 
 ```bash
-npm install --save-dev queryguard
+npm install --save-dev @akshatshukla/queryguard
 ```
 
 ### 2. Initialize config and baseline directory
@@ -29,7 +29,7 @@ This creates `queryguard.config.json` and `.queryguard/`.
 In `tests/vitest.setup.ts`:
 
 ```ts
-import { setupQueryGuardVitest } from 'queryguard/vitest';
+import { setupQueryGuardVitest } from '@akshatshukla/queryguard/vitest';
 
 setupQueryGuardVitest();
 ```
@@ -41,7 +41,7 @@ In your database setup (`src/db.ts`):
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { Redis } from 'ioredis';
-import { createPrismaExtension, instrumentPgPool, instrumentRedis } from 'queryguard';
+import { createPrismaExtension, instrumentPgPool, instrumentRedis } from '@akshatshukla/queryguard';
 import { PrismaClient } from '../generated/prisma/client.js';
 
 const pool = instrumentPgPool(new Pool({ connectionString: process.env.DATABASE_URL }));
@@ -53,7 +53,7 @@ For Prisma 6/7 event-based logging without driver adapters:
 
 ```ts
 import { PrismaClient } from '@prisma/client';
-import { instrumentPrisma } from 'queryguard';
+import { instrumentPrisma } from '@akshatshukla/queryguard';
 
 const prisma = instrumentPrisma(
   new PrismaClient({
