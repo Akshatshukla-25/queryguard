@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "queryguard": "./dist/cli/index.js"
+    "queryguard": "dist/cli/index.js"
   },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
