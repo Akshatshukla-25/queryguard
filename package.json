@@ -7,18 +7,29 @@
   "bin": {
     "queryguard": "./dist/cli/index.js"
   },
-  "main": "./dist/index.js",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./vitest": {
-      "types": "./dist/capture/vitest.d.ts",
-      "import": "./dist/capture/vitest.js",
-      "default": "./dist/capture/vitest.js"
+      "import": {
+        "types": "./dist/capture/vitest.d.ts",
+        "default": "./dist/capture/vitest.js"
+      },
+      "require": {
+        "types": "./dist/capture/vitest.d.cts",
+        "default": "./dist/capture/vitest.cjs"
+      }
     }
   },
   "files": [
@@ -26,6 +37,17 @@
     "README.md",
     "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Akshatshukla-25/queryguard.git"
+  },
+  "homepage": "https://github.com/Akshatshukla-25/queryguard#readme",
+  "bugs": {
+    "url": "https://github.com/Akshatshukla-25/queryguard/issues"
+  },
   "engines": {
     "node": ">=22.0.0"
   },
@@ -35,7 +57,8 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build && npm run test:unit"
   },
   "dependencies": {
     "commander": "^15.1.0"

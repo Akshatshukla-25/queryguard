@@ -27,6 +27,65 @@ function countParams(params: unknown): number | undefined {
   return undefined;
 }
 
+export function mergeStatIntoMap(
+  testMap: Map<string, AggregatedQueryStat>,
+  incoming: AggregatedQueryStat
+): void {
+  const existing = testMap.get(incoming.fingerprint);
+  if (!existing) {
+    testMap.set(incoming.fingerprint, {
+      ...incoming,
+      tables: [...incoming.tables],
+      modelOperations: [...incoming.modelOperations],
+    });
+    return;
+  }
+
+  existing.count += incoming.count;
+  existing.totalDurationMs += incoming.totalDurationMs;
+  existing.averageDurationMs = existing.totalDurationMs / existing.count;
+  existing.maxDurationMs = Math.max(existing.maxDurationMs, incoming.maxDurationMs);
+  for (const op of incoming.modelOperations) {
+    if (!existing.modelOperations.includes(op)) {
+      existing.modelOperations.push(op);
+    }
+  }
+}
+
+export function buildTestCaptureSummary(
+  testId: string,
+  testMap: Map<string, AggregatedQueryStat> | undefined
+): TestCaptureSummary {
+  const rawQueries = testMap ? Array.from(testMap.values()) : [];
+  let totalQueries = 0;
+  let sqlQueries = 0;
+  let redisQueries = 0;
+  let totalDurationMs = 0;
+
+  const queries = rawQueries.map((q) => {
+    totalQueries += q.count;
+    if (q.kind === 'redis') redisQueries += q.count;
+    else sqlQueries += q.count;
+    totalDurationMs += q.totalDurationMs;
+
+    return {
+      ...q,
+      totalDurationMs: Number(q.totalDurationMs.toFixed(3)),
+      averageDurationMs: Number(q.averageDurationMs.toFixed(3)),
+      maxDurationMs: Number(q.maxDurationMs.toFixed(3)),
+    };
+  });
+
+  return {
+    testId,
+    queries,
+    totalQueries,
+    sqlQueries,
+    redisQueries,
+    totalDurationMs: Number(totalDurationMs.toFixed(3)),
+  };
+}
+
 export class QueryCollector {
   private statsByTest = new Map<string, Map<string, AggregatedQueryStat>>();
   private excludeTables: Set<string>;
@@ -37,16 +96,14 @@ export class QueryCollector {
 
   constructor(config?: Partial<QueryGuardConfig>, runId?: string) {
     this.excludeTables = new Set(
-      (config?.excludeTables ?? config?.privacy?.excludeTables ?? DEFAULT_CONFIG.excludeTables).map(
-        (t) => t.toLowerCase()
+      (config?.excludeTables ?? config?.privacy?.excludeTables ?? DEFAULT_CONFIG.excludeTables).map((t) =>
+        t.toLowerCase()
       )
     );
     this.redisEnabled = config?.redis?.enabled ?? DEFAULT_CONFIG.redis.enabled;
     this.redisKeyMode = config?.redis?.keyNormalization ?? DEFAULT_CONFIG.redis.keyNormalization;
     this.redisIgnoreCommands = new Set(
-      (config?.redis?.ignoreCommands ?? DEFAULT_CONFIG.redis.ignoreCommands).map((c) =>
-        c.toUpperCase()
-      )
+      (config?.redis?.ignoreCommands ?? DEFAULT_CONFIG.redis.ignoreCommands).map((c) => c.toUpperCase())
     );
     this.runId = runId ?? `${Date.now()}-${process.pid}`;
   }
@@ -76,21 +133,17 @@ export class QueryCollector {
       activeCtx.sqlCapturedCount.count += 1;
     }
 
-    const testId = input.testId ?? getActiveTestId();
-    const modelOperation = input.modelOperation ?? getActiveModelOperation();
-    const durationMs = Math.max(0, Number(input.durationMs ?? 0));
-
     const event: CapturedQueryEvent = {
-      testId,
+      testId: input.testId ?? getActiveTestId(),
       kind: 'sql',
       fingerprint: fp.fingerprint,
       label: fp.label,
       normalizedPattern: fp.normalized.normalizedSql,
       tables: fp.normalized.tables,
       operation: fp.normalized.operation,
-      durationMs,
+      durationMs: Math.max(0, Number(input.durationMs ?? 0)),
       timestamp: Date.now(),
-      modelOperation,
+      modelOperation: input.modelOperation ?? getActiveModelOperation(),
       paramCount: countParams(input.params) ?? fp.normalized.parameterCount,
     };
 
@@ -99,14 +152,12 @@ export class QueryCollector {
   }
 
   capturePrismaFallback(modelOperation: string, durationMs = 0, testId?: string): CapturedQueryEvent {
-    const resolvedTestId = testId ?? getActiveTestId();
-    const normalizedPattern = `prisma:${modelOperation}`;
     const event: CapturedQueryEvent = {
-      testId: resolvedTestId,
+      testId: testId ?? getActiveTestId(),
       kind: 'sql',
       fingerprint: `sql:prisma:${modelOperation}`,
       label: `prisma:${modelOperation}`,
-      normalizedPattern,
+      normalizedPattern: `prisma:${modelOperation}`,
       tables: [modelOperation.split('.')[0]?.toLowerCase() ?? 'prisma'],
       operation: modelOperation.split('.')[1] ?? 'operation',
       durationMs: Math.max(0, Number(durationMs)),
@@ -121,23 +172,18 @@ export class QueryCollector {
   captureRedis(input: CaptureRedisInput): CapturedQueryEvent | null {
     if (!this.redisEnabled) return null;
     const command = input.command.trim().toUpperCase();
-    if (!command || this.redisIgnoreCommands.has(command)) {
-      return null;
-    }
+    if (!command || this.redisIgnoreCommands.has(command)) return null;
 
     const fp = fingerprintRedis(command, input.args ?? [], this.redisKeyMode);
-    const testId = input.testId ?? getActiveTestId();
-    const durationMs = Math.max(0, Number(input.durationMs ?? 0));
-
     const event: CapturedQueryEvent = {
-      testId,
+      testId: input.testId ?? getActiveTestId(),
       kind: 'redis',
       fingerprint: fp.fingerprint,
       label: fp.label,
       normalizedPattern: fp.normalized.normalizedCommand,
       tables: fp.normalized.keyPattern ? [fp.normalized.keyPattern] : [],
       operation: fp.normalized.command.toLowerCase(),
-      durationMs,
+      durationMs: Math.max(0, Number(input.durationMs ?? 0)),
       timestamp: Date.now(),
       modelOperation: getActiveModelOperation(),
     };
@@ -153,63 +199,23 @@ export class QueryCollector {
       this.statsByTest.set(event.testId, testMap);
     }
 
-    const existing = testMap.get(event.fingerprint);
-    if (!existing) {
-      testMap.set(event.fingerprint, {
-        fingerprint: event.fingerprint,
-        kind: event.kind,
-        label: event.label,
-        normalizedPattern: event.normalizedPattern,
-        tables: [...event.tables],
-        operation: event.operation,
-        count: 1,
-        totalDurationMs: event.durationMs,
-        averageDurationMs: event.durationMs,
-        maxDurationMs: event.durationMs,
-        modelOperations: event.modelOperation ? [event.modelOperation] : [],
-      });
-      return;
-    }
-
-    existing.count += 1;
-    existing.totalDurationMs += event.durationMs;
-    existing.averageDurationMs = existing.totalDurationMs / existing.count;
-    if (event.durationMs > existing.maxDurationMs) {
-      existing.maxDurationMs = event.durationMs;
-    }
-    if (event.modelOperation && !existing.modelOperations.includes(event.modelOperation)) {
-      existing.modelOperations.push(event.modelOperation);
-    }
+    mergeStatIntoMap(testMap, {
+      fingerprint: event.fingerprint,
+      kind: event.kind,
+      label: event.label,
+      normalizedPattern: event.normalizedPattern,
+      tables: event.tables,
+      operation: event.operation,
+      count: 1,
+      totalDurationMs: event.durationMs,
+      averageDurationMs: event.durationMs,
+      maxDurationMs: event.durationMs,
+      modelOperations: event.modelOperation ? [event.modelOperation] : [],
+    });
   }
 
   getTestSummary(testId: string): TestCaptureSummary {
-    const testMap = this.statsByTest.get(testId);
-    const queries = testMap ? Array.from(testMap.values()) : [];
-    let totalQueries = 0;
-    let sqlQueries = 0;
-    let redisQueries = 0;
-    let totalDurationMs = 0;
-
-    for (const q of queries) {
-      totalQueries += q.count;
-      if (q.kind === 'redis') redisQueries += q.count;
-      else sqlQueries += q.count;
-      totalDurationMs += q.totalDurationMs;
-    }
-
-    return {
-      testId,
-      queries: queries.map((q) => ({
-        ...q,
-        totalDurationMs: Number(q.totalDurationMs.toFixed(3)),
-        averageDurationMs: Number(q.averageDurationMs.toFixed(3)),
-        maxDurationMs: Number(q.maxDurationMs.toFixed(3)),
-      })),
-      totalQueries,
-      sqlQueries,
-      redisQueries,
-      totalDurationMs: Number(totalDurationMs.toFixed(3)),
-    };
+    return buildTestCaptureSummary(testId, this.statsByTest.get(testId));
   }
 
   exportRunData(): CaptureRunData {

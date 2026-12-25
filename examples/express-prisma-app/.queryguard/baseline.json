@@ -1,9 +1,9 @@
 {
   "version": 1,
   "project": "express-prisma-queryguard-example",
-  "updatedAt": "2026-12-25T12:26:25.018Z",
+  "updatedAt": "2026-12-25T12:45:20.906Z",
   "tests": {
-    "api.test.ts: Express + Prisma + PostgreSQL + Redis regression suite > GET /users fetches 25 users with posts": {
+    "tests/api.test.ts: Express + Prisma + PostgreSQL + Redis regression suite > GET /users fetches 25 users with posts": {
       "totalQueries": 2,
       "queries": [
         {
@@ -30,7 +30,7 @@
         }
       ]
     },
-    "api.test.ts: Express + Prisma + PostgreSQL + Redis regression suite > GET /users-cached reads 25 cached user summaries from Redis": {
+    "tests/api.test.ts: Express + Prisma + PostgreSQL + Redis regression suite > GET /users-cached reads 25 cached user summaries from Redis": {
       "totalQueries": 2,
       "queries": [
         {

@@ -6,7 +6,7 @@ export default defineConfig({
     'capture/vitest': 'src/capture/vitest.ts',
     'cli/index': 'src/cli/index.ts',
   },
-  format: ['esm'],
+  format: ['esm', 'cjs'],
   dts: true,
   sourcemap: true,
   clean: true,
@@ -21,10 +21,4 @@ export default defineConfig({
     '@prisma/client',
     '@google/genai',
   ],
-  banner({ format }) {
-    if (format === 'esm') {
-      return {};
-    }
-    return {};
-  },
 });

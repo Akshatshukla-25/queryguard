@@ -11,19 +11,20 @@ function formatDelta(delta: number, percent: number): string {
   return `${sign}${delta} (${pctSign}${percent}%)`;
 }
 
+function getFindingTag(finding: QueryComparisonFinding): string {
+  if (finding.isRegression) {
+    return finding.possibleNPlusOne ? '[REGRESSION / POSSIBLE N+1]' : '[REGRESSION]';
+  }
+  if (finding.status === 'new_query') {
+    return finding.possibleNPlusOne ? '[NEW PATTERN / POSSIBLE N+1]' : '[NEW PATTERN]';
+  }
+  if (finding.status === 'improved') return '[IMPROVED]';
+  return '[INFO]';
+}
+
 function formatFindingLine(finding: QueryComparisonFinding): string[] {
   const lines: string[] = [];
-  const tag = finding.possibleNPlusOne
-    ? '[REGRESSION / POSSIBLE N+1]'
-    : finding.status === 'regression'
-      ? '[REGRESSION]'
-      : finding.status === 'new_query'
-        ? finding.possibleNPlusOne
-          ? '[NEW PATTERN / REPEATED]'
-          : '[NEW PATTERN]'
-        : finding.status === 'improved'
-          ? '[IMPROVED]'
-          : '[INFO]';
+  const tag = getFindingTag(finding);
 
   lines.push(`  ${tag} ${finding.label} (${finding.kind.toUpperCase()})`);
   lines.push(

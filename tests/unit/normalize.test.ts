@@ -69,6 +69,11 @@ describe('PostgreSQL SQL normalization & fingerprinting', () => {
     expect(cte.operation).toBe('select');
     expect(cte.tables).toContain('User');
     expect(cte.tables).toContain('Post');
+
+    const ins = normalizeSql('INSERT INTO "Post" ("title", "userId") VALUES (\'Hello\', 1)');
+    expect(ins.operation).toBe('insert');
+    expect(ins.tables).toEqual(['Post']);
+    expect(ins.normalizedSql).toBe('insert into "Post" ("title", "userId") values ($1, $2)');
   });
 });
 

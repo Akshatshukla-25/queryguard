@@ -7,6 +7,14 @@ import { runReportCommand } from './report.js';
 import { runTestCommand } from './test.js';
 import { runUpdateCommand } from './update.js';
 
+function parsePositiveInt(value: string): number {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed) || parsed < 1 || String(parsed) !== value.trim()) {
+    throw new Error(`Invalid integer value "${value}". Expected a positive integer.`);
+  }
+  return parsed;
+}
+
 const program = new Command();
 
 program
@@ -118,7 +126,7 @@ program
   .description('Use optional Gemini AI (GEMINI_API_KEY) to explain detected query regressions')
   .option('--config <path>', 'Path to queryguard config JSON')
   .option('-m, --model <model>', 'Gemini model name (default: gemini-2.5-flash)')
-  .option('--max-findings <n>', 'Maximum number of findings to analyze', (v) => Number(v))
+  .option('--max-findings <n>', 'Maximum number of findings to analyze', parsePositiveInt)
   .action(async (opts: { config?: string; model?: string; maxFindings?: number }) => {
     try {
       const res = await runExplainCommand(opts);

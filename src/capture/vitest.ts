@@ -1,4 +1,4 @@
-import { basename } from 'node:path';
+import { basename, relative } from 'node:path';
 import * as vitestApi from 'vitest';
 import { defaultCollector, type QueryCollector } from './collector.js';
 import { registerTestIdResolver, runWithTestContext, setFallbackTestId } from './context.js';
@@ -16,6 +16,12 @@ interface TaskLike {
   parent?: TaskLike;
 }
 
+function formatTestFilePath(filePath?: string): string | undefined {
+  if (!filePath) return undefined;
+  const rel = relative(process.cwd(), filePath).replace(/\\/g, '/');
+  return rel && !rel.startsWith('..') ? rel : basename(filePath);
+}
+
 function buildTestIdFromTask(task?: TaskLike): string {
   if (!task) return '__global__';
 
@@ -26,7 +32,7 @@ function buildTestIdFromTask(task?: TaskLike): string {
     cursor = cursor.suite ?? cursor.parent;
   }
 
-  const fileName = task.file?.name ? basename(task.file.name) : undefined;
+  const fileName = formatTestFilePath(task.file?.name);
   const fullName = parts.join(' > ') || 'anonymous';
   return fileName ? `${fileName}: ${fullName}` : fullName;
 }
@@ -36,11 +42,12 @@ export interface VitestSetupOptions {
   spoolDir?: string;
 }
 
-let installed = false;
+const VITEST_INSTALLED_SYMBOL = Symbol.for('queryguard.vitestInstalled');
 
 export function setupQueryGuardVitest(options?: VitestSetupOptions): void {
-  if (installed) return;
-  installed = true;
+  const g = globalThis as Record<symbol, boolean | undefined>;
+  if (g[VITEST_INSTALLED_SYMBOL]) return;
+  g[VITEST_INSTALLED_SYMBOL] = true;
 
   const collector = options?.collector ?? defaultCollector;
   const getSpoolDir = () => options?.spoolDir ?? process.env[ENV_RUN_DIR];
@@ -52,7 +59,7 @@ export function setupQueryGuardVitest(options?: VitestSetupOptions): void {
         testPath?: string;
       };
       if (state.currentTestName) {
-        const file = state.testPath ? basename(state.testPath) : undefined;
+        const file = formatTestFilePath(state.testPath);
         return file ? `${file}: ${state.currentTestName}` : state.currentTestName;
       }
     } catch {
@@ -110,10 +117,7 @@ export function setupQueryGuardVitest(options?: VitestSetupOptions): void {
     }
 
     if (Object.keys(unFlushed).length > 0) {
-      writeRunDataToSpool(runDir, {
-        ...remaining,
-        tests: unFlushed,
-      });
+      writeRunDataToSpool(runDir, { ...remaining, tests: unFlushed });
     } else {
       markWorkerDoneInSpool(runDir);
     }

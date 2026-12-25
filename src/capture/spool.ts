@@ -1,13 +1,14 @@
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
-  appendFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { buildTestCaptureSummary, mergeStatIntoMap } from './collector.js';
 import type { AggregatedQueryStat, CaptureRunData, TestCaptureSummary } from './types.js';
 
 export const ENV_RUN_DIR = 'QUERYGUARD_RUN_DIR';
@@ -29,34 +30,22 @@ export function writeTestSummaryToSpool(
   summary: TestCaptureSummary,
   workerId?: string
 ): void {
-  if (!existsSync(runDir)) {
-    mkdirSync(runDir, { recursive: true });
-  }
-  const filePath = join(runDir, getWorkerSpoolFilename(workerId));
-  appendFileSync(filePath, `${JSON.stringify(summary)}\n`, 'utf8');
+  mkdirSync(runDir, { recursive: true });
+  appendFileSync(join(runDir, getWorkerSpoolFilename(workerId)), `${JSON.stringify(summary)}\n`, 'utf8');
 }
 
-export function writeRunDataToSpool(
-  runDir: string,
-  data: CaptureRunData,
-  workerId?: string
-): void {
-  if (!existsSync(runDir)) {
-    mkdirSync(runDir, { recursive: true });
-  }
-  const filePath = join(runDir, getWorkerSpoolFilename(workerId));
+export function writeRunDataToSpool(runDir: string, data: CaptureRunData, workerId?: string): void {
+  mkdirSync(runDir, { recursive: true });
   const lines = Object.values(data.tests).map((summary) => JSON.stringify(summary));
   if (lines.length > 0) {
-    appendFileSync(filePath, `${lines.join('\n')}\n`, 'utf8');
+    appendFileSync(join(runDir, getWorkerSpoolFilename(workerId)), `${lines.join('\n')}\n`, 'utf8');
   }
-  const markerPath = join(runDir, `${getWorkerSpoolFilename(workerId)}.done`);
-  writeFileSync(markerPath, new Date().toISOString(), 'utf8');
+  markWorkerDoneInSpool(runDir, workerId);
 }
 
 export function markWorkerDoneInSpool(runDir: string, workerId?: string): void {
   if (!existsSync(runDir)) return;
-  const markerPath = join(runDir, `${getWorkerSpoolFilename(workerId)}.done`);
-  writeFileSync(markerPath, new Date().toISOString(), 'utf8');
+  writeFileSync(join(runDir, `${getWorkerSpoolFilename(workerId)}.done`), new Date().toISOString(), 'utf8');
 }
 
 export function mergeSpoolSummaries(summaries: TestCaptureSummary[], runId: string): CaptureRunData {
@@ -68,58 +57,14 @@ export function mergeSpoolSummaries(summaries: TestCaptureSummary[], runId: stri
       testMap = new Map<string, AggregatedQueryStat>();
       byTest.set(summary.testId, testMap);
     }
-
     for (const q of summary.queries) {
-      const existing = testMap.get(q.fingerprint);
-      if (!existing) {
-        testMap.set(q.fingerprint, {
-          ...q,
-          tables: [...q.tables],
-          modelOperations: [...q.modelOperations],
-        });
-        continue;
-      }
-
-      existing.count += q.count;
-      existing.totalDurationMs += q.totalDurationMs;
-      existing.averageDurationMs = existing.totalDurationMs / existing.count;
-      existing.maxDurationMs = Math.max(existing.maxDurationMs, q.maxDurationMs);
-      for (const op of q.modelOperations) {
-        if (!existing.modelOperations.includes(op)) {
-          existing.modelOperations.push(op);
-        }
-      }
+      mergeStatIntoMap(testMap, q);
     }
   }
 
   const tests: Record<string, TestCaptureSummary> = {};
   for (const [testId, map] of byTest.entries()) {
-    const queries = Array.from(map.values()).map((q) => ({
-      ...q,
-      totalDurationMs: Number(q.totalDurationMs.toFixed(3)),
-      averageDurationMs: Number(q.averageDurationMs.toFixed(3)),
-      maxDurationMs: Number(q.maxDurationMs.toFixed(3)),
-    }));
-    let totalQueries = 0;
-    let sqlQueries = 0;
-    let redisQueries = 0;
-    let totalDurationMs = 0;
-
-    for (const q of queries) {
-      totalQueries += q.count;
-      if (q.kind === 'redis') redisQueries += q.count;
-      else sqlQueries += q.count;
-      totalDurationMs += q.totalDurationMs;
-    }
-
-    tests[testId] = {
-      testId,
-      queries,
-      totalQueries,
-      sqlQueries,
-      redisQueries,
-      totalDurationMs: Number(totalDurationMs.toFixed(3)),
-    };
+    tests[testId] = buildTestCaptureSummary(testId, map);
   }
 
   return {
@@ -151,8 +96,7 @@ export function readSpoolDirectory(runDir: string, runId: string): {
     const content = readFileSync(join(runDir, file), 'utf8');
     for (const line of content.split('\n')) {
       const trimmed = line.trim();
-      if (!trimmed) continue;
-      summaries.push(JSON.parse(trimmed) as TestCaptureSummary);
+      if (trimmed) summaries.push(JSON.parse(trimmed) as TestCaptureSummary);
     }
   }
 
