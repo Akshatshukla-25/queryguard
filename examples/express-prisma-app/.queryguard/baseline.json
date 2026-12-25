@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "project": "express-prisma-queryguard-example",
+  "updatedAt": "2026-12-25T12:26:25.018Z",
+  "tests": {
+    "api.test.ts: Express + Prisma + PostgreSQL + Redis regression suite > GET /users fetches 25 users with posts": {
+      "totalQueries": 2,
+      "queries": [
+        {
+          "fingerprint": "sql:select:Post:fc960021e869",
+          "kind": "sql",
+          "label": "select:Post",
+          "normalizedPattern": "select \"public\".\"Post\".\"id\", \"public\".\"Post\".\"title\", \"public\".\"Post\".\"published\", \"public\".\"Post\".\"userId\" from \"public\".\"Post\" where \"public\".\"Post\".\"userId\" in ($?) offset $1",
+          "tables": [
+            "Post"
+          ],
+          "operation": "select",
+          "count": 1
+        },
+        {
+          "fingerprint": "sql:select:User:022df666e1e8",
+          "kind": "sql",
+          "label": "select:User",
+          "normalizedPattern": "select \"public\".\"User\".\"id\", \"public\".\"User\".\"email\", \"public\".\"User\".\"name\" from \"public\".\"User\" where $1 = $2 order by \"public\".\"User\".\"id\" asc limit $3 offset $4",
+          "tables": [
+            "User"
+          ],
+          "operation": "select",
+          "count": 1
+        }
+      ]
+    },
+    "api.test.ts: Express + Prisma + PostgreSQL + Redis regression suite > GET /users-cached reads 25 cached user summaries from Redis": {
+      "totalQueries": 2,
+      "queries": [
+        {
+          "fingerprint": "redis:mget:6001eecf2046",
+          "kind": "redis",
+          "label": "redis:MGET:user:{id}:summary",
+          "normalizedPattern": "MGET user:{id}:summary ...",
+          "tables": [
+            "user:{id}:summary"
+          ],
+          "operation": "mget",
+          "count": 1
+        },
+        {
+          "fingerprint": "sql:select:User:8d77e80335a9",
+          "kind": "sql",
+          "label": "select:User",
+          "normalizedPattern": "select \"public\".\"User\".\"id\", \"public\".\"User\".\"name\" from \"public\".\"User\" where $1 = $2 order by \"public\".\"User\".\"id\" asc limit $3 offset $4",
+          "tables": [
+            "User"
+          ],
+          "operation": "select",
+          "count": 1
+        }
+      ]
+    }
+  }
+}

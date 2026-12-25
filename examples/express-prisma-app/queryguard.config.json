@@ -1,0 +1,25 @@
+{
+  "project": "express-prisma-queryguard-example",
+  "testCommand": "npx vitest run",
+  "baselinePath": ".queryguard/baseline.json",
+  "reportPath": ".queryguard/latest-report.json",
+  "htmlReportPath": ".queryguard/report.html",
+  "failOnRegression": true,
+  "failOnNewQuery": false,
+  "failOnPotentialNPlusOne": true,
+  "queryCountThreshold": 20,
+  "minAbsoluteIncrease": 2,
+  "nPlusOneThreshold": 5,
+  "ignore": [],
+  "excludeTables": [],
+  "redis": {
+    "enabled": true,
+    "keyNormalization": "strict",
+    "ignoreCommands": ["PING", "QUIT", "AUTH", "HELLO", "SELECT", "INFO", "CLIENT"]
+  },
+  "privacy": {
+    "redactParams": true,
+    "redactSqlLiterals": true,
+    "excludeTables": []
+  }
+}
