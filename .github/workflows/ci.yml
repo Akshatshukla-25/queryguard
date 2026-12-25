@@ -55,8 +55,11 @@ jobs:
 
       - name: Install example app dependencies & run QueryGuard check
         working-directory: examples/express-prisma-app
+        env:
+          DATABASE_URL: postgresql://queryguard:queryguard@localhost:5432/queryguard_example
         run: |
           npm ci
+          node -e "import('pg').then(async ({ Client }) => { const c = new Client({ connectionString: 'postgresql://queryguard:queryguard@localhost:5432/queryguard_test' }); await c.connect(); await c.query('CREATE DATABASE queryguard_example').catch(() => {}); await c.end(); })"
           npx prisma generate
           npx prisma db push
           npx tsx prisma/seed.ts

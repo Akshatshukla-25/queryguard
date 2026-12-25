@@ -44,6 +44,7 @@ describe('Real PostgreSQL 16 + Redis 7 instrumentation integration', () => {
   });
 
   afterAll(async () => {
+    await pool?.query('DROP TABLE IF EXISTS "qg_items"').catch(() => {});
     await pool?.end();
     await ioredis?.quit();
     await nodeRedis?.quit();
