@@ -1,5 +1,7 @@
 # QueryGuard
 
+An open-source project by [Akshat Shukla](https://akshatshukla-25.github.io/).
+
 Local-first, CI-friendly database and Redis performance regression detector for Node.js applications.
 
 QueryGuard records SQL queries (via Prisma `$on('query')`, Prisma 7/8 `$extends`, or `pg.Pool`) and Redis commands (via `ioredis` or `node-redis`) during test execution, normalizes parameters into structural fingerprints, stores a version-control-friendly JSON baseline, and fails CI when a code change introduces a query-count regression or suspicious N+1 loop.
