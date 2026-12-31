@@ -12,6 +12,14 @@ No hosted dashboard, account, monitoring server, or AI API key is required.
 
 ### 1. Install
 
+See the [npx queryguard install guide](https://akshatshukla-25.github.io/queryguard/). To try the CLI before adding it to your project, run:
+
+```bash
+npx @akshat21shukla/queryguard --help
+```
+
+To use `npx queryguard` in your project, install the scoped package first:
+
 ```bash
 npm install --save-dev @akshat21shukla/queryguard
 ```
